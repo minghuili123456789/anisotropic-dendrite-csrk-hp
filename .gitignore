@@ -1,0 +1,15 @@
+# Large MATLAB simulation checkpoints & generated figures
+*.mat
+!results/exp1_accuracy_2d.mat
+*.asv
+*.m~
+figures/output/
+results/exp1_convergence/
+results/exp2_dendrites/
+results/exp3_dendrite_3d/
+
+# OS / editor metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
