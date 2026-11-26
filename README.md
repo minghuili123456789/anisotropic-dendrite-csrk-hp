@@ -4,7 +4,10 @@
 
 Official MATLAB reproducibility repository for the manuscript:
 
-> **A Second-Order Original-Energy-Dissipative Convex Splitting and Balanced-Tree $hp$ Spectral-Element Method for Thermodynamically Consistent Anisotropic Dendritic Solidification**
+> **A Second-Order Original-Energy-Dissipative Convex Splitting and Balanced-Tree $hp$ Spectral-Element Method for Thermodynamically Consistent Anisotropic Dendritic Solidification**  
+> **Minghui Li**<sup>\*</sup>, **Zixian Liu**, and **Shipeng Xu**  
+> *School of Mathematical Sciences, Jiangxi Science and Technology Normal University, Nanchang 330038, China*  
+> <sup>\*</sup>Corresponding author: `minghuili_xmu@163.com`
 
 ## Highlights
 
@@ -128,6 +131,25 @@ exp3_2_ablation_3d();
 
 ---
 
-## License
+## Citation
 
-This code is released under the [MIT License](LICENSE).
+If you use any part of this code, the archived benchmark datasets, or the numerical methodology (enthalpy-conserving gradient-flow splitting, five-stage CSRK scheme, $2{:}1$-balanced conforming trace injection, or energy-safe radial thermal transfer) in your research or publications, **please cite our accompanying paper**:
+
+```bibtex
+@article{LiLiuXu2026DendriteCSRKhp,
+  author  = {Minghui Li and Zixian Liu and Shipeng Xu},
+  title   = {A Second-Order Original-Energy-Dissipative Convex Splitting and Balanced-Tree $hp$ Spectral-Element Method for Thermodynamically Consistent Anisotropic Dendritic Solidification},
+  year    = {2026},
+  note    = {Manuscript; code available at \url{https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp}}
+}
+```
+
+You can also use GitHub's **"Cite this repository"** button (powered by [`CITATION.cff`](CITATION.cff)) in the sidebar.
+
+---
+
+## Copyright and License
+
+Copyright © 2026 **Minghui Li**, **Zixian Liu**, and **Shipeng Xu** (School of Mathematical Sciences, Jiangxi Science and Technology Normal University, Nanchang 330038, China).
+
+This software is distributed under the [MIT License](LICENSE). Academic and research use is warmly welcomed with proper attribution and citation of the manuscript above. For questions or collaboration inquiries, please contact the corresponding author at `minghuili_xmu@163.com`.

@@ -1,5 +1,15 @@
 function plot_exp2_figures(mat_path, prefix, title_label, out_dir)
 %PLOT_EXP2_FIGURES Generate publication-quality process & hp-adaptivity diagnostics figures for Example 2 (m=4 or m=6).
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 if nargin < 4, out_dir = 'paper_figures'; end
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 

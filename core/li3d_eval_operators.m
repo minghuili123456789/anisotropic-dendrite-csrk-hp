@@ -3,6 +3,16 @@ function out = li3d_eval_operators(sp, a, b, Hbar, par, mode)
 % energies, weak loads, Hessian action, and coupling action on a 2:1-balanced hp octree.
 % mode: 'energy' (energies + weak gradients), 'full' (+ cached Gauss Hessian for matrix-free matvec),
 %       'coupling' (cached Gauss h'(phi) for matrix-free Bc matvec).
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 if nargin < 6, mode = 'energy'; end
 

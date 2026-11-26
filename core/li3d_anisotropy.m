@@ -2,6 +2,16 @@ function [A, fx, fy, fz, Hxx, Hxy, Hxz, Hyy, Hyz, Hzz, muA] = li3d_anisotropy(gx
 %LI3D_ANISOTROPY Vectorized 3D cubic anisotropy density A(g), flux, 3x3 Hessian, and convex shift mu_A.
 % A(g) = 0.5 * |g|^2 * b(n)^2,  b(n) = 1 - 3*delta + 4*delta*(nx^4 + ny^4 + nz^4).
 % Global convex shift: mu_A = (1 + delta) * max(0, 15*delta - 1) for 0 <= delta < 3/5.
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 muA = (1.0 + delta) * max(0.0, 15.0 * delta - 1.0);
 

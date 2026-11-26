@@ -3,6 +3,16 @@ function ref = gll_gauss_tables(p, quad_extra)
 % Uses nq = 3*p + 1 + quad_extra Gauss-Legendre points per direction so that
 % polynomial mass (2p), quartic well (4p), quintic latent heat (5p), and
 % sextic stabilizer / coupling h'(phi)*v*z (6p) are ALL integrated EXACTLY.
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 if nargin < 2, quad_extra = 0; end
 xi = gll_nodes(p);

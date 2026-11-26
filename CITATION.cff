@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this software, datasets, or numerical methodology in your research, please cite our accompanying manuscript below."
+title: "A Second-Order Original-Energy-Dissipative Convex Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically Consistent Anisotropic Dendritic Solidification"
+type: software
+authors:
+  - family-names: "Li"
+    given-names: "Minghui"
+    affiliation: "School of Mathematical Sciences, Jiangxi Science and Technology Normal University, Nanchang 330038, China"
+    email: "minghuili_xmu@163.com"
+  - family-names: "Liu"
+    given-names: "Zixian"
+    affiliation: "School of Mathematical Sciences, Jiangxi Science and Technology Normal University, Nanchang 330038, China"
+  - family-names: "Xu"
+    given-names: "Shipeng"
+    affiliation: "School of Mathematical Sciences, Jiangxi Science and Technology Normal University, Nanchang 330038, China"
+repository-code: "https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp"
+license: MIT
+keywords:
+  - "anisotropic dendritic solidification"
+  - "thermodynamic consistency"
+  - "second-order convex splitting"
+  - "original energy dissipation"
+  - "hp spectral-element method"
+  - "2:1-balanced quadtree and octree adaptivity"
+preferred-citation:
+  type: article
+  title: "A Second-Order Original-Energy-Dissipative Convex Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically Consistent Anisotropic Dendritic Solidification"
+  authors:
+    - family-names: "Li"
+      given-names: "Minghui"
+      affiliation: "School of Mathematical Sciences, Jiangxi Science and Technology Normal University, Nanchang 330038, China"
+      email: "minghuili_xmu@163.com"
+    - family-names: "Liu"
+      given-names: "Zixian"
+      affiliation: "School of Mathematical Sciences, Jiangxi Science and Technology Normal University, Nanchang 330038, China"
+    - family-names: "Xu"
+      given-names: "Shipeng"
+      affiliation: "School of Mathematical Sciences, Jiangxi Science and Technology Normal University, Nanchang 330038, China"
+  year: 2026
+  url: "https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp"

@@ -1,5 +1,15 @@
 function plot_exp3_figures(mat_path, out_dir)
 %PLOT_EXP3_FIGURES Generate publication-quality 3D dendritic growth process & hp-octree diagnostics figures.
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 if nargin < 1, mat_path = 'results_exp3/exp3_cubic3d_hp_result.mat'; end
 if nargin < 2, out_dir = 'paper_figures'; end
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end

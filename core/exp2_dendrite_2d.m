@@ -3,6 +3,16 @@ function res = exp2_dendrite_2d(case_name, par, cfg_run, out_dir)
 % 2:1-balanced quadtree [-0.98, 0.98] moving-interface hp-refinement.
 %
 % Supports both m=4 and m=6 on full domain [-L, L]^2 (or quadrant [0, L]^2).
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 tab = csrk_tableau();

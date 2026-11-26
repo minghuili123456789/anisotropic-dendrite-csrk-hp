@@ -1,6 +1,16 @@
 function tab = csrk_tableau()
 %CSRK_TABLEAU Exact 5-stage 2nd-order convex-splitting RK tableau (Zaitzeff-Esedoglu-Garikipati).
 % Values match references/energy_time_20261116/exact_coefficients.json to full IEEE double precision.
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 gamma = zeros(5, 5);
 gamma(1, 1) = 4976803936043483 / 562949953421312;

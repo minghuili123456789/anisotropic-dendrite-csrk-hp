@@ -2,6 +2,16 @@ function res = exp3_dendrite_3d(case_name, par, cfg_run, out_dir)
 %EXP3_DENDRITE_3D Full 3D cubic-anisotropy dendritic growth on 1/8 octant [0, L]^3
 % (exact homogeneous Neumann symmetry of [-L, L]^3) with 2:1-balanced octree [-0.98, 0.98]
 % hp-refinement and 2nd-order 5-stage CSRK.
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 if nargin < 1, case_name = 'exp3_cubic3d_hp'; end
 if nargin < 2

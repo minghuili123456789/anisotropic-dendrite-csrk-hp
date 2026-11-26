@@ -2,6 +2,16 @@ function plot_exp2_m4_K_compare(out_dir, data_dir)
 %PLOT_EXP2_M4_K_COMPARE Plot latent-heat K comparison (K=0.8, 1.0, 1.2) for 2D m=4 needle dendrites
 % under homogeneous Neumann BCs, showing morphology sharpening, original discrete energy decay,
 % and crystal solid area growth (matching Thesis Figs. 4.5-4.6 with original energy dissipation).
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 if nargin < 1 || isempty(out_dir), out_dir = fullfile('figures', 'output'); end
 if nargin < 2 || isempty(data_dir), data_dir = fullfile('results', 'exp2_dendrites'); end
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end

@@ -2,6 +2,16 @@ function fig01_hp_schematic(fig_dir)
 %FIG01_HP_SCHEMATIC Generate crisp vector schematic figure for Section 5:
 %  (a) 2:1-balanced nonmatching hanging-edge coarse-to-fine trace injection J
 %  (b) Moving-interface [-0.98, 0.98] zoned hp hierarchy (B_0 Q3, B_1\B_0 Q2, B_2, Q1 bulk)
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 repo_root = fileparts(fileparts(mfilename('fullpath')));
 if nargin < 1 || isempty(fig_dir), fig_dir = fullfile(repo_root, 'figures', 'output'); end

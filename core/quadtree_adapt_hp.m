@@ -8,6 +8,16 @@ function [sp_new, a_new, b_new, tr_info] = quadtree_adapt_hp(sp_old, a_old, b_ol
 %   band: [lo, hi], default [-0.98, 0.98]
 %   halo_rings: integer number of neighbor rings kept at high/mid resolution (default 1)
 %   quad_extra: extra Gauss points above 3*p+1 (default 0)
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 if ~isfield(cfg, 'band'), cfg.band = [-0.98, 0.98]; end
 if ~isfield(cfg, 'halo_rings'), cfg.halo_rings = 1; end

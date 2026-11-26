@@ -7,6 +7,16 @@ function out = exp1_2_csrk_vs_sav_bdf2(replot_only)
 % Fixed 2:1-balanced hp quadtree on [0,1]^2 covering the full growth zone over t in [0, 1.6],
 % isolating pure temporal accuracy, original-energy monotonicity, physical enthalpy conservation,
 % and cost-structure trade-offs without spatial adaptation confounding.
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 repo_root = fileparts(fileparts(mfilename('fullpath'))); run(fullfile(repo_root, 'setup_paths.m'));
 if nargin < 1, replot_only = false; end

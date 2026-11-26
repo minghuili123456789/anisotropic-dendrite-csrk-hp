@@ -1,6 +1,16 @@
 function [a_new, b_new, info, cache] = li2d_csrk_step(sp, a0, b0, Hbar, dt, par, tab, cache, opts)
 %LI2D_CSRK_STEP One step of the 2nd-order 5-stage convex-splitting RK scheme with exact thermal elimination.
 % Guarantees unconditional dissipation of the ORIGINAL discrete energy E_I and exact enthalpy conservation.
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 if nargin < 8 || isempty(cache), cache = struct(); end
 if nargin < 9, opts = struct(); end

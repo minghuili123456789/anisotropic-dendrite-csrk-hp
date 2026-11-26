@@ -2,6 +2,16 @@ function fig12_ablation_pareto(cmp_dir, fig_dir)
 %FIG12_ABLATION_PARETO Generate publication-grade 2x2 log-log Accuracy-vs-Cost
 % (Pareto frontier) figure for both 2D (Table 6, L6Q4 ref) and 3D (Table 8, L5Q4 ref)
 % equal-condition spatial ablation studies. All sub-titles placed below subplots.
+%
+% Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
+% School of Mathematical Sciences, Jiangxi Science and Technology Normal University,
+% Nanchang 330038, China. Contact: minghuili_xmu@163.com
+% License: MIT (see LICENSE in repository root).
+% Citation: If you use this code or method in your work, please cite:
+%   M. Li, Z. Liu, and S. Xu, "A Second-Order Original-Energy-Dissipative Convex
+%   Splitting and Balanced-Tree hp Spectral-Element Method for Thermodynamically
+%   Consistent Anisotropic Dendritic Solidification" (2026).
+%   https://github.com/minghuili123456789/anisotropic-dendrite-csrk-hp
 
 repo_root = fileparts(fileparts(mfilename('fullpath')));
 if nargin < 1 || isempty(cmp_dir), cmp_dir = fullfile(repo_root, 'results'); end
