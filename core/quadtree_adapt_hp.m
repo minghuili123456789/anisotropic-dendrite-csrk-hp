@@ -118,13 +118,16 @@ dE_raw = ev_raw.E_I - E_old;
 
 % Step 8: Proposition 5.1 energy-safe radial contraction of mean-zero w if dE_raw > 0
 alpha_T = 1.0;
+feasible = true;
 if dE_raw > 0
     E_base = ev_tmp.E_I; % Energy at (a_new, w=0) with exact M_T_new
     w_norm2 = b_new' * (sp_new.Mc * b_new);
-    if E_old >= E_base && w_norm2 > 1e-30
+    if isfinite(E_base) && E_old >= E_base && w_norm2 > 1e-30
         target_w2 = max(0.0, 2.0 * (E_old - E_base) / cT);
         alpha_T = min(1.0, sqrt(target_w2 / w_norm2));
         b_new = alpha_T * b_new;
+    else
+        feasible = false;
     end
 end
 
@@ -133,7 +136,22 @@ dE_final = ev_fin.E_I - E_old;
 H_check = sp_new.m_vec' * (b_new + ev_fin.M_T * sp_new.one_c) - par.K * ev_fin.h_int;
 H_err = abs(H_check - sp_new.vol * Hbar);
 
-tr_info = struct('changed', true, 'nc_old', sp_old.nc, 'nc_new', sp_new.nc, ...
+% Step 9: Strict acceptance & fallback guard (reject candidate mesh if infeasible or energy/enthalpy violated)
+E_tol = 1e-13 * max(1.0, abs(E_old));
+H_tol = 1e-11 * max(1.0, sp_new.vol * max(1.0, abs(Hbar)));
+accepted = feasible && isfinite(ev_fin.E_I) && isfinite(H_err) && (dE_final <= E_tol) && (H_err <= H_tol);
+if ~accepted
+    sp_new = sp_old;
+    a_new = a_old;
+    b_new = b_old;
+    tr_info = struct('changed', false, 'accepted', false, 'nc_old', sp_old.nc, 'nc_new', sp_old.nc, ...
+        'nconf_old', sp_old.nconf, 'nconf_new', sp_old.nconf, ...
+        'n_band', sum(band_bal), 'n_halo', sum(halo_bal & ~band_bal), ...
+        'dE_raw', dE_raw, 'dE_final', 0.0, 'alpha_T', alpha_T, 'H_err', H_err);
+    return;
+end
+
+tr_info = struct('changed', true, 'accepted', true, 'nc_old', sp_old.nc, 'nc_new', sp_new.nc, ...
     'nconf_old', sp_old.nconf, 'nconf_new', sp_new.nconf, ...
     'n_band', sum(band_bal), 'n_halo', sum(halo_bal & ~band_bal), ...
     'dE_raw', dE_raw, 'dE_final', dE_final, 'alpha_T', alpha_T, 'H_err', H_err);
@@ -265,9 +283,41 @@ for q = 2:(max_p + 2)
     gq{q} = struct('x', xq, 'w', wq);
 end
 
+% Build O(N_old) dyadic leaf & ancestor-to-descendant hash maps (avoiding O(N_old*N_new) scan)
+leaf_map = containers.Map('KeyType', 'uint64', 'ValueType', 'double');
+desc_map = containers.Map('KeyType', 'uint64', 'ValueType', 'any');
+Lmin_all = min(min(oc(:, 1)), min(nc_cells(:, 1)));
+pack2d = @(lv, ix, iy) bitor(bitor(bitshift(uint64(lv), 44), bitshift(uint64(ix), 22)), uint64(iy));
+for c = 1:sp_old.nc
+    lv = oc(c, 1); ix = oc(c, 2); iy = oc(c, 3);
+    leaf_map(pack2d(lv, ix, iy)) = c;
+    for lva = Lmin_all:(lv - 1)
+        sh = lv - lva;
+        ka = pack2d(lva, floor(ix / 2^sh), floor(iy / 2^sh));
+        if isKey(desc_map, ka)
+            desc_map(ka) = [desc_map(ka), c];
+        else
+            desc_map(ka) = c;
+        end
+    end
+end
+
 for k = 1:sp_new.nc
     pn = nc_cells(k, 4); npn = pn + 1;
-    ov = find((oX0 < nX1(k)) & (oX1 > nX0(k)) & (oY0 < nY1(k)) & (oY1 > nY0(k)));
+    lvn = nc_cells(k, 1); ixn = nc_cells(k, 2); iyn = nc_cells(k, 3);
+    ov = [];
+    for lva = lvn:-1:Lmin_all
+        sh = lvn - lva;
+        ka = pack2d(lva, floor(ixn / 2^sh), floor(iyn / 2^sh));
+        if isKey(leaf_map, ka)
+            ov = leaf_map(ka);
+            break;
+        end
+    end
+    if isempty(ov)
+        kn = pack2d(lvn, ixn, iyn);
+        if isKey(desc_map, kn), ov = desc_map(kn); end
+    end
     loc_phi = zeros(npn, npn);
     loc_T   = zeros(npn, npn);
     for j = 1:numel(ov)

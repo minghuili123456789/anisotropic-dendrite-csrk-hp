@@ -321,12 +321,17 @@ Hbar = T_mean - par.K * (ev.h_int / sp.vol);
 end
 
 function eH = compute_enthalpy_l2_diff(sp, a1, T1, a2, T2, K)
+% Exact L2 norm of H1 - H2 using >= 5*p + 1 Gauss-Legendre points per direction
+% (integrating degree <= 10*p polynomials (H1 - H2)^2 exactly).
 p1_b = sp.J * a1; T1_b = sp.J * T1;
 p2_b = sp.J * a2; T2_b = sp.J * T2;
 e2 = 0.0;
 for g = 1:numel(sp.groups)
     gr = sp.groups{g};
-    V = gr.ref.V; W2 = gr.W2;
+    p = gr.p;
+    ref_hi = gll_gauss_tables(p, 5 * p + 1);
+    V = ref_hi.V;
+    W2 = (gr.Jx * gr.Jy) * (ref_hi.wq * ref_hi.wq');
     P1 = pagemtimes(pagemtimes(V, reshape(p1_b(gr.dofs), gr.np, gr.np, gr.nc)), V');
     P2 = pagemtimes(pagemtimes(V, reshape(p2_b(gr.dofs), gr.np, gr.np, gr.nc)), V');
     U1 = pagemtimes(pagemtimes(V, reshape(T1_b(gr.dofs), gr.np, gr.np, gr.nc)), V');

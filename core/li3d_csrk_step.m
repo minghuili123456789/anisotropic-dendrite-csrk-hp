@@ -41,7 +41,7 @@ E0 = ev0.E_I;
 
 % Predictor (k/2, frozen metric at a0)
 Bc0_fn = li3d_eval_operators(sp, a0, b0, Hbar, par, 'coupling');
-[a_star, b_star, ~, pred_it, pred_res, cache.ph_pred] = solve_stage_3d( ...
+[a_star, b_star, ~, pred_it, pred_res, cache.ph_pred, pred_th_flag] = solve_stage_3d( ...
     sp, a0, a0, b0, ev0.grad_Ee, 1.0, 0.5*dt, Bc0_fn, cache.th_pred, cache.ph_pred, ...
     cache.use_chol, Hbar, par, cT, muA, opts);
 
@@ -51,7 +51,10 @@ A_st = zeros(sp.nconf, 6); B_st = zeros(sp.nconf, 6); Ge_st = zeros(sp.nconf, 6)
 A_st(:, 1) = a0; B_st(:, 1) = b0; Ge_st(:, 1) = ev0.grad_Ee;
 
 stage_its = zeros(5, 1); stage_res = zeros(5, 1);
-work_sum = 0.0; diss_sum = 0.0;
+stage_th_res = zeros(5, 1); stage_th_flag = zeros(5, 1);
+work_sum = 0.0; th_cert_sum = 0.0; diss_sum = 0.0;
+L_box = max([sp.domain(2) - sp.domain(1), sp.domain(4) - sp.domain(3), sp.domain(6) - sp.domain(5)]);
+lam1_N = (pi / L_box)^2;
 
 for m = 1:5
     Sm = tab.S(m);
@@ -60,7 +63,7 @@ for m = 1:5
     b_hat = b_hat - ((sp.m_vec' * b_hat) / sp.vol) * sp.one_c;
     rhs_Ee = Ge_st(:, 1:m) * tab.theta(m, 1:m)';
 
-    [am, bm, Rm, it_m, res_m, cache.ph_stage{m}] = solve_stage_3d( ...
+    [am, bm, Rm, it_m, res_m, cache.ph_stage{m}, th_flag_m] = solve_stage_3d( ...
         sp, A_st(:, m), a_hat, b_hat, rhs_Ee, Sm, dt, Bc_star_fn, cache.th_stage{m}, ...
         cache.ph_stage{m}, cache.use_chol, Hbar, par, cT, muA, opts);
 
@@ -68,9 +71,16 @@ for m = 1:5
     ev_m = li3d_eval_operators(sp, am, bm, Hbar, par, 'energy');
     Ge_st(:, m+1) = ev_m.grad_Ee;
 
-    stage_its(m) = it_m; stage_res(m) = res_m;
+    stage_its(m) = it_m; stage_res(m) = res_m; stage_th_flag(m) = th_flag_m;
     da = am - A_st(:, m);
+    rhs_t_m = Sm * (sp.Mc * b_hat) + (Sm * par.K) * proj_zero_load(sp, Bc_star_fn(am - a_hat));
+    r_th_m = (Sm * sp.Mc + (dt * par.D) * sp.Sc) * bm - rhs_t_m;
+    r_th_m = proj_zero_load(sp, r_th_m);
+    stage_th_res(m) = norm(r_th_m, 2);
+    th_cert_m = (cT / (2.0 * par.D * lam1_N * dt * Sm)) * max(0.0, r_th_m' * (sp.Mc_chol \ r_th_m));
+
     work_sum = work_sum + (Rm' * da) / dt;
+    th_cert_sum = th_cert_sum + th_cert_m;
     diss_sum = diss_sum + (Sm / (2.0 * dt)) * par.rho * (da' * (sp.Mc * da));
 end
 
@@ -80,23 +90,37 @@ E_end = ev_end.E_I;
 H_check = sp.m_vec' * (b_new + ev_end.M_T * sp.one_c) - par.K * ev_end.h_int;
 H_err = abs(H_check - sp.vol * Hbar);
 
+work_bound = work_sum + th_cert_sum - diss_sum;
+max_th_flag = max([pred_th_flag; stage_th_flag]);
+pred_converged = isfinite(pred_res) && (pred_res <= opts.tol);
+stages_converged = all(isfinite(stage_res)) && all(stage_res <= opts.tol);
+energy_ok = isfinite(E_end) && ((E_end - E0) <= 1e-13 * max(1.0, abs(E0)));
+enth_ok = isfinite(H_err) && (H_err <= 1e-11 * max(1.0, sp.vol * max(1.0, abs(Hbar))));
+cert_ok = isfinite(work_bound) && (work_bound <= 1e-12 * max(1.0, abs(E0)));
+step_accepted = pred_converged && stages_converged && energy_ok && enth_ok && (max_th_flag == 0);
+
 info = struct('E0', E0, 'E1', E_end, 'dE', E_end - E0, ...
-    'work_bound', work_sum - diss_sum, 'residual_work', work_sum, 'phase_diss', diss_sum, ...
+    'work_bound', work_bound, 'residual_work', work_sum, 'th_cert', th_cert_sum, 'phase_diss', diss_sum, ...
+    'max_th_res', max(stage_th_res), 'max_th_flag', max_th_flag, ...
     'H_err', H_err, 'pred_it', pred_it, 'pred_res', pred_res, ...
-    'stage_its', stage_its, 'max_stage_res', max(stage_res));
+    'stage_its', stage_its, 'max_stage_res', max(stage_res), ...
+    'pred_converged', pred_converged, 'stages_converged', stages_converged, ...
+    'energy_ok', energy_ok, 'enth_ok', enth_ok, 'cert_ok', cert_ok, 'step_accepted', step_accepted);
 end
 
-function [a, b, R, it, rel_res, ph_solver] = solve_stage_3d(sp, a_init, a_hat, b_hat, rhs_Ee, ...
+function [a, b, R, it, rel_res, ph_solver, max_th_flag] = solve_stage_3d(sp, a_init, a_hat, b_hat, rhs_Ee, ...
     Sm, k, Bc_fn, th_solver, ph_solver, use_chol, Hbar, par, cT, muA, opts)
 
 a = a_init;
+max_th_flag = 0;
 m_hat_rhs = Sm * (sp.Mc * b_hat);
 scale_rank2 = k * cT * (par.K^2) / sp.vol;
 scale_schur = k * cT * (par.K^2) * Sm;
 
     function b_val = solve_thermal(a_cur)
         rhs_t = m_hat_rhs + (Sm * par.K) * proj_zero_load(sp, Bc_fn(a_cur - a_hat));
-        b_val = th_solver(rhs_t);
+        [b_val, fl] = th_solver(rhs_t);
+        if fl > max_th_flag, max_th_flag = fl; end
         b_val = b_val - ((sp.m_vec' * b_val) / sp.vol) * sp.one_c;
     end
 
@@ -125,11 +149,11 @@ for it = 0:opts.max_newton
     if rel_res <= opts.tol, break; end
     gh = ev.g_h; gG = ev.g_G; Hloc_fn = ev.apply_H_loc;
     H_mv = @(v) apply_hess_3d(v, par.rho*Sm, k, sp, Hloc_fn, Bc_fn, th_solver, scale_schur, scale_rank2, gh, gG);
-    [step, ~] = pcg(H_mv, -R, opts.pcg_tol, opts.pcg_maxit, ph_solver);
+    [step, ~] = pcg(H_mv, -R, opts.pcg_tol, opts.pcg_maxit, @(rhs) first_out(ph_solver, rhs));
 
     slope = R' * step;
     if slope >= 0
-        step = -ph_solver(R);
+        [step, ~] = ph_solver(-R);
         slope = R' * step;
     end
 
@@ -154,7 +178,7 @@ function y = apply_hess_3d(v, rhoSm, k, sp, Hloc_fn, Bc_fn, th_solver, scale_sch
 y = rhoSm * (sp.Mc * v) + k * Hloc_fn(v);
 if scale_schur > 0
     z = proj_zero_load(sp, Bc_fn(v));
-    w = th_solver(z);
+    [w, ~] = th_solver(z);
     w = w - ((sp.m_vec' * w) / sp.vol) * sp.one_c;
     y = y + scale_schur * Bc_fn(w);
 end
@@ -165,7 +189,7 @@ function solver_fn = make_spd_solver(A, use_chol)
 A = 0.5 * (A + A');
 if use_chol
     F = decomposition(A, 'chol');
-    solver_fn = @(rhs) F \ rhs;
+    solver_fn = @(rhs) chol_solve_wrap(F, rhs);
 else
     % Incomplete Cholesky + PCG for very large 3D systems
     try
@@ -178,8 +202,17 @@ else
 end
 end
 
-function x = pcg_quiet(A, rhs, L)
-[x, ~] = pcg(A, rhs, 1e-12, 300, L, L');
+function [x, flag] = chol_solve_wrap(F, rhs)
+x = F \ rhs;
+flag = 0;
+end
+
+function [x, flag] = pcg_quiet(A, rhs, L)
+[x, flag] = pcg(A, rhs, 1e-12, 300, L, L');
+end
+
+function x = first_out(fn, rhs)
+[x, ~] = fn(rhs);
 end
 
 function z = proj_zero_load(sp, load)

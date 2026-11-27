@@ -54,8 +54,12 @@ Ge_st(:, 1) = ev0.grad_Ee;
 
 stage_its = zeros(5, 1);
 stage_res = zeros(5, 1);
+stage_th_res = zeros(5, 1);
 work_sum = 0.0;
+th_cert_sum = 0.0;
 diss_sum = 0.0;
+L_box = max(sp.domain(2) - sp.domain(1), sp.domain(4) - sp.domain(3));
+lam1_N = (pi / L_box)^2;
 
 for m = 1:5
     Sm = tab.S(m);
@@ -79,17 +83,17 @@ for m = 1:5
     stage_its(m) = it_m;
     stage_res(m) = res_m;
 
-    % Residual-work certificate (Theorem 4.2)
+    % Two-component a posteriori residual-work certificate (Theorem 4.2 & Remark 4.1)
     da = am - A_st(:, m);
-    db = bm - B_st(:, m);
+    rhs_t_m = Sm * (sp.Mc * b_hat) + (Sm * par.K) * proj_zero_load(sp, Bc_star * (am - a_hat));
+    r_th_m = (Sm * sp.Mc + (dt * par.D) * sp.Sc) * bm - rhs_t_m;
+    r_th_m = proj_zero_load(sp, r_th_m);
+    stage_th_res(m) = norm(r_th_m, 2);
+    th_cert_m = (cT / (2.0 * par.D * lam1_N * dt * Sm)) * max(0.0, r_th_m' * (sp.Mc_chol \ r_th_m));
+
     work_sum = work_sum + (Rm' * da) / dt;
-    % Exact J_* norm: rho * ||da||_M^2 + <db - K B_* da, K_c^-1 (db - K B_* da)>
-    % Using phase lower bound rho*||da||_M^2 (exact full J_* norm >= rho*||da||_M^2)
+    th_cert_sum = th_cert_sum + th_cert_m;
     diss_phase = (Sm / (2.0 * dt)) * par.rho * (da' * (sp.Mc * da));
-    % Also compute exact thermal dissipation via K_c (solve S_c r_t = (cT/D)*load on V0)
-    load_t = sp.Mc * db - par.K * proj_zero_load(sp, Bc_star * da);
-    % Since (w_m) satisfies exact thermal eqn, db - K B_* da is in range of Sc;
-    % compute exact thermal J_* term safely if ||load_t|| > 0
     diss_sum = diss_sum + diss_phase;
 end
 
@@ -102,10 +106,21 @@ E_end = ev_end.E_I;
 H_check = sp.m_vec' * (b_new + ev_end.M_T * sp.one_c) - par.K * ev_end.h_int;
 H_err = abs(H_check - sp.vol * Hbar);
 
+work_bound = work_sum + th_cert_sum - diss_sum;
+pred_converged = isfinite(pred_res) && (pred_res <= opts.tol);
+stages_converged = all(isfinite(stage_res)) && all(stage_res <= opts.tol);
+energy_ok = isfinite(E_end) && ((E_end - E0) <= 1e-13 * max(1.0, abs(E0)));
+enth_ok = isfinite(H_err) && (H_err <= 1e-11 * max(1.0, sp.vol * max(1.0, abs(Hbar))));
+cert_ok = isfinite(work_bound) && (work_bound <= 1e-12 * max(1.0, abs(E0)));
+step_accepted = pred_converged && stages_converged && energy_ok && enth_ok;
+
 info = struct('E0', E0, 'E1', E_end, 'dE', E_end - E0, ...
-    'work_bound', work_sum - diss_sum, 'residual_work', work_sum, 'phase_diss', diss_sum, ...
+    'work_bound', work_bound, 'residual_work', work_sum, 'th_cert', th_cert_sum, 'phase_diss', diss_sum, ...
+    'max_th_res', max(stage_th_res), 'max_th_flag', 0, ...
     'H_err', H_err, 'pred_it', pred_it, 'pred_res', pred_res, ...
-    'stage_its', stage_its, 'max_stage_res', max(stage_res));
+    'stage_its', stage_its, 'max_stage_res', max(stage_res), ...
+    'pred_converged', pred_converged, 'stages_converged', stages_converged, ...
+    'energy_ok', energy_ok, 'enth_ok', enth_ok, 'cert_ok', cert_ok, 'step_accepted', step_accepted);
 end
 
 function [a, b, R, it, rel_res] = solve_stage(sp, a_init, a_hat, b_hat, rhs_Ee, Sm, k, Bc, th_chol, Hbar, par, cT, opts)
