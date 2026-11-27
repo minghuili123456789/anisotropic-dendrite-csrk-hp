@@ -100,22 +100,8 @@ t_adapt_total = 0.0;
 
 for s = 1:nsteps
     ts = tic;
-    [a_try, b_try, info, cache] = li2d_csrk_step(sp, a, b, Hbar, dt, par, tab, cache, opts);
-    if ~info.step_accepted
-        % Fallback: two certified half-steps if full step fails convergence/energy/enthalpy gate
-        cache_sub = struct();
-        [a_h, b_h, info1, cache_sub] = li2d_csrk_step(sp, a, b, Hbar, 0.5*dt, par, tab, cache_sub, opts);
-        [a_try, b_try, info2, ~] = li2d_csrk_step(sp, a_h, b_h, Hbar, 0.5*dt, par, tab, cache_sub, opts);
-        assert(info1.step_accepted && info2.step_accepted, ...
-            '2D CSRK step %d failed acceptance gate even after half-stepping.', s);
-        info = info2;
-        info.E0 = info1.E0;
-        info.dE = info2.E1 - info1.E0;
-        info.H_err = max(info1.H_err, info2.H_err);
-        info.max_stage_res = max(info1.max_stage_res, info2.max_stage_res);
-        info.work_bound = info1.work_bound + info2.work_bound;
-    end
-    a = a_try; b = b_try;
+    [a, b, info, cache] = li2d_csrk_step(sp, a, b, Hbar, dt, par, tab, cache, opts);
+    assert(info.step_accepted, '2D CSRK step %d failed acceptance gate.', s);
     step_wall = toc(ts);
 
     t_cur = s * dt;

@@ -18,6 +18,7 @@ if ~isfield(opts, 'tol'), opts.tol = 1e-11; end
 if ~isfield(opts, 'max_newton'), opts.max_newton = 20; end
 if ~isfield(opts, 'pcg_tol'), opts.pcg_tol = 1e-10; end
 if ~isfield(opts, 'pcg_maxit'), opts.pcg_maxit = 60; end
+if ~isfield(opts, 'allow_substep'), opts.allow_substep = true; end
 
 cT = par.lam / (par.eps * par.K);
 
@@ -112,7 +113,7 @@ stages_converged = all(isfinite(stage_res)) && all(stage_res <= opts.tol);
 energy_ok = isfinite(E_end) && ((E_end - E0) <= 1e-13 * max(1.0, abs(E0)));
 enth_ok = isfinite(H_err) && (H_err <= 1e-11 * max(1.0, sp.vol * max(1.0, abs(Hbar))));
 cert_ok = isfinite(work_bound) && (work_bound <= 1e-12 * max(1.0, abs(E0)));
-step_accepted = pred_converged && stages_converged && energy_ok && enth_ok;
+step_accepted = pred_converged && stages_converged && energy_ok && enth_ok && cert_ok;
 
 info = struct('E0', E0, 'E1', E_end, 'dE', E_end - E0, ...
     'work_bound', work_bound, 'residual_work', work_sum, 'th_cert', th_cert_sum, 'phase_diss', diss_sum, ...
@@ -120,7 +121,31 @@ info = struct('E0', E0, 'E1', E_end, 'dE', E_end - E0, ...
     'H_err', H_err, 'pred_it', pred_it, 'pred_res', pred_res, ...
     'stage_its', stage_its, 'max_stage_res', max(stage_res), ...
     'pred_converged', pred_converged, 'stages_converged', stages_converged, ...
-    'energy_ok', energy_ok, 'enth_ok', enth_ok, 'cert_ok', cert_ok, 'step_accepted', step_accepted);
+    'energy_ok', energy_ok, 'enth_ok', enth_ok, 'cert_ok', cert_ok, ...
+    'step_accepted', step_accepted, 'retried', false);
+
+if ~step_accepted && opts.allow_substep
+    % Unified fallback: reject full step, retry from original (a0, b0) with two certified half-steps (dt/2)
+    opts_sub = opts;
+    opts_sub.allow_substep = false;
+    cache_sub = struct();
+    [a_h, b_h, info1, cache_sub] = li2d_csrk_step(sp, a0, b0, Hbar, 0.5 * dt, par, tab, cache_sub, opts_sub);
+    [a_2, b_2, info2, ~] = li2d_csrk_step(sp, a_h, b_h, Hbar, 0.5 * dt, par, tab, cache_sub, opts_sub);
+    assert(info1.step_accepted && info2.step_accepted, ...
+        '2D CSRK step rejected: full step and half-step retry failed acceptance gate.');
+    a_new = a_2; b_new = b_2;
+    info = info2;
+    info.E0 = info1.E0;
+    info.dE = info2.E1 - info1.E0;
+    info.H_err = max(info1.H_err, info2.H_err);
+    info.max_stage_res = max(info1.max_stage_res, info2.max_stage_res);
+    info.max_th_res = max(info1.max_th_res, info2.max_th_res);
+    info.work_bound = info1.work_bound + info2.work_bound;
+    info.residual_work = info1.residual_work + info2.residual_work;
+    info.th_cert = info1.th_cert + info2.th_cert;
+    info.phase_diss = info1.phase_diss + info2.phase_diss;
+    info.retried = true;
+end
 end
 
 function [a, b, R, it, rel_res] = solve_stage(sp, a_init, a_hat, b_hat, rhs_Ee, Sm, k, Bc, th_chol, Hbar, par, cT, opts)
