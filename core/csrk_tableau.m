@@ -1,6 +1,6 @@
 function tab = csrk_tableau()
 %CSRK_TABLEAU Exact 5-stage 2nd-order convex-splitting RK tableau (Zaitzeff-Esedoglu-Garikipati).
-% Values match references/energy_time_20261116/exact_coefficients.json to full IEEE double precision.
+% Values match core/exact_coefficients.json to full IEEE double precision.
 %
 % Copyright (c) 2026 Minghui Li, Zixian Liu, and Shipeng Xu
 % School of Mathematical Sciences, Jiangxi Science and Technology Normal University,

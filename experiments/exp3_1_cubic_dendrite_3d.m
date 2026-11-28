@@ -41,7 +41,19 @@ res = S.res;
 Hbar = res.Hbar;
 tab = csrk_tableau();
 
+h = res.hist;
 last_snap = res.snapshots{end};
+assert(last_snap.step == h.step(end) && abs(last_snap.t - h.t(end)) <= 1e-12 * max(1.0, abs(h.t(end))), ...
+    '3D continuation checkpoint mismatch: last snapshot is step %d (t=%.6g) while history ends at step %d (t=%.6g).', ...
+    last_snap.step, last_snap.t, h.step(end), h.t(end));
+
+dt_new = 0.12; target_steps = 840; snap_every = 60; stop_frac = 0.72;
+s0 = last_snap.step; t0 = last_snap.t; L = cfg.L;
+rem_steps = target_steps - s0;
+if rem_steps <= 0 || h.r_ax(end) >= stop_frac * L
+    return;
+end
+
 sp = octree_build_space(last_snap.cells, last_snap.domain, cfg.quad_extra, true);
 a  = sp.Mc_chol \ (sp.J' * (sp.Mb * last_snap.phi_b));
 Tc = sp.Mc_chol \ (sp.J' * (sp.Mb * last_snap.T_b));
@@ -51,25 +63,33 @@ adapt_cfg = struct('Lmin', cfg.Lmin, 'Lmax', cfg.Lmax, ...
     'p_low', cfg.p_low, 'p_mid', cfg.p_mid, 'p_high', cfg.p_high, ...
     'band', [-0.98, 0.98], 'halo_rings', cfg.halo_rings, 'quad_extra', cfg.quad_extra);
 
-dt_new = 0.12; extra_steps = 520; snap_every = 60; stop_frac = 0.72;
-s0 = last_snap.step; t0 = last_snap.t; L = cfg.L;
 cache = struct();
 opts = struct('tol', cfg.tol, 'max_newton', 20, 'pcg_tol', 1e-9, 'pcg_maxit', 120);
-h = res.hist; base_wall = res.total_wall_s; t_start = tic; t_adapt = res.adapt_wall_s;
+n_prev = numel(h.step);
+has_new_diag = isfield(h, 'step_retried') && isfield(h, 'adapt_rejected') && ...
+               isfield(h, 'max_th_res') && isfield(h, 'H_err_tr');
+if ~isfield(h, 'diag_logged'),    h.diag_logged    = repmat(has_new_diag, n_prev, 1); end
+if ~isfield(h, 'step_retried'),   h.step_retried   = NaN(n_prev, 1); else, h.step_retried   = double(h.step_retried);   end
+if ~isfield(h, 'adapt_rejected'), h.adapt_rejected = NaN(n_prev, 1); else, h.adapt_rejected = double(h.adapt_rejected); end
+if ~isfield(h, 'max_th_res'),     h.max_th_res     = NaN(n_prev, 1); end
+if ~isfield(h, 'H_err_tr'),       h.H_err_tr       = NaN(n_prev, 1); end
+base_wall = res.total_wall_s; t_start = tic; t_adapt = res.adapt_wall_s;
 
-for k = 1:extra_steps
+for k = 1:rem_steps
     s = s0 + k;
     [a, b, info, cache] = li3d_csrk_step(sp, a, b, Hbar, dt_new, par, tab, cache, opts);
+    assert(info.step_accepted, '3D CSRK continuation step %d failed acceptance gate.', s);
     t_cur = t0 + k * dt_new;
 
-    did_adapt = false; dE_tr = 0.0; alpha_T = 1.0;
-    if mod(k, 5) == 0 && k < extra_steps
+    did_adapt = false; adapt_rej = false; dE_tr = 0.0; alpha_T = 1.0; H_err_tr = 0.0;
+    if mod(k, 5) == 0 && k < rem_steps
         ta = tic;
         [sp_new, a_new, b_new, tr] = octree_adapt_hp(sp, a, b, Hbar, par, adapt_cfg);
         t_adapt = t_adapt + toc(ta);
+        adapt_rej = isfield(tr, 'rejected') && tr.rejected;
         if tr.changed
             sp = sp_new; a = a_new; b = b_new; cache = struct();
-            did_adapt = true; dE_tr = tr.dE_final; alpha_T = tr.alpha_T;
+            did_adapt = true; dE_tr = tr.dE_final; alpha_T = tr.alpha_T; H_err_tr = tr.H_err;
         end
     end
 
@@ -79,10 +99,15 @@ for k = 1:extra_steps
     h.E(end+1,1) = ev_cur.E_I; h.dE(end+1,1) = info.dE;
     h.H_err(end+1,1) = info.H_err; h.work_bound(end+1,1) = info.work_bound;
     h.max_res(end+1,1) = info.max_stage_res;
+    th_r = 0.0; if isfield(info, 'max_th_res'), th_r = info.max_th_res; end
+    h.diag_logged(end+1,1) = true;
+    h.max_th_res(end+1,1) = th_r;
+    h.step_retried(end+1,1) = double(isfield(info, 'retried') && info.retried);
     h.nc(end+1,1) = sp.nc; h.nconf(end+1,1) = sp.nconf;
     h.r_ax(end+1,1) = ra; h.r_diag(end+1,1) = rd;
     h.wall_s(end+1,1) = base_wall + toc(t_start);
-    h.adapted(end+1,1) = did_adapt; h.dE_tr(end+1,1) = dE_tr; h.alpha_T(end+1,1) = alpha_T;
+    h.adapted(end+1,1) = did_adapt; h.adapt_rejected(end+1,1) = double(adapt_rej);
+    h.dE_tr(end+1,1) = dE_tr; h.alpha_T(end+1,1) = alpha_T; h.H_err_tr(end+1,1) = H_err_tr;
 
     if mod(k, snap_every) == 0
         res.snapshots{end+1} = pack_snap_3d_loc(s, t_cur, sp, a, b, Hbar, par);
@@ -91,11 +116,12 @@ for k = 1:extra_steps
     end
 
     if ra >= stop_frac * L
-        if mod(k, snap_every) ~= 0
-            res.snapshots{end+1} = pack_snap_3d_loc(s, t_cur, sp, a, b, Hbar, par);
-        end
         break;
     end
+end
+
+if res.snapshots{end}.step ~= h.step(end)
+    res.snapshots{end+1} = pack_snap_3d_loc(h.step(end), h.t(end), sp, a, b, Hbar, par);
 end
 
 res.hist = h; res.total_wall_s = base_wall + toc(t_start); res.adapt_wall_s = t_adapt;

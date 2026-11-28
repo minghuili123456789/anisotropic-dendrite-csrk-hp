@@ -79,6 +79,9 @@ hist = struct('step', zeros(nsteps+1,1), 't', zeros(nsteps+1,1), ...
     'r_tip', zeros(nsteps+1,1), 'r_val', zeros(nsteps+1,1), ...
     'phi_min', zeros(nsteps+1,1), 'phi_max', zeros(nsteps+1,1), ...
     'wall_s', zeros(nsteps+1,1), 'adapted', false(nsteps+1,1), ...
+    'diag_logged', true(nsteps+1,1), ...
+    'adapt_rejected', zeros(nsteps+1,1), 'step_retried', zeros(nsteps+1,1), ...
+    'max_th_res', zeros(nsteps+1,1), 'H_err_tr', zeros(nsteps+1,1), ...
     'dE_tr', zeros(nsteps+1,1), 'alpha_T', ones(nsteps+1,1));
 
 [rt0, rv0] = measure_radii_2d(sp, a, par.m, par.theta0);
@@ -105,17 +108,19 @@ for s = 1:nsteps
     step_wall = toc(ts);
 
     t_cur = s * dt;
-    dE_tr = 0.0; alpha_T = 1.0; did_adapt = false;
+    dE_tr = 0.0; alpha_T = 1.0; did_adapt = false; adapt_rej = false; H_err_tr = 0.0;
     if adapt_every > 0 && mod(s, adapt_every) == 0 && s < nsteps
         ta = tic;
         [sp_new, a_new, b_new, tr] = quadtree_adapt_hp(sp, a, b, Hbar, par, adapt_cfg);
         t_adapt_total = t_adapt_total + toc(ta);
+        adapt_rej = isfield(tr, 'rejected') && tr.rejected;
         if tr.changed
             sp = sp_new; a = a_new; b = b_new;
             cache = struct(); % reset Cholesky cache for new mesh
             did_adapt = true;
             dE_tr = tr.dE_final;
             alpha_T = tr.alpha_T;
+            H_err_tr = tr.H_err;
         end
     end
 
@@ -128,11 +133,14 @@ for s = 1:nsteps
     hist.E(idx) = ev_cur.E_I; hist.dE(idx) = info.dE;
     hist.H_err(idx) = info.H_err; hist.work_bound(idx) = info.work_bound;
     hist.max_res(idx) = info.max_stage_res;
+    if isfield(info, 'max_th_res'), hist.max_th_res(idx) = info.max_th_res; end
+    hist.step_retried(idx) = double(isfield(info, 'retried') && info.retried);
     hist.nc(idx) = sp.nc; hist.nconf(idx) = sp.nconf;
     hist.r_tip(idx) = rt; hist.r_val(idx) = rv;
     hist.phi_min(idx) = min(phi_b); hist.phi_max(idx) = max(phi_b);
     hist.wall_s(idx) = toc(t_start);
-    hist.adapted(idx) = did_adapt; hist.dE_tr(idx) = dE_tr; hist.alpha_T(idx) = alpha_T;
+    hist.adapted(idx) = did_adapt; hist.adapt_rejected(idx) = double(adapt_rej);
+    hist.dE_tr(idx) = dE_tr; hist.alpha_T(idx) = alpha_T; hist.H_err_tr(idx) = H_err_tr;
 
     if ismember(s, snap_steps)
         snapshots{end+1} = pack_snapshot(s, t_cur, sp, a, b, Hbar, par); %#ok<AGROW>
